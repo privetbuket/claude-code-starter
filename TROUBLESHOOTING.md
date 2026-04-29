@@ -1,6 +1,8 @@
 # TROUBLESHOOTING
 
-Решения типовых проблем при настройке и работе с Claude Code. Если что-то не находишь - открой issue на GitHub.
+> Навигация: [CLAUDE.md](./CLAUDE.md) · [prompts/INDEX.md](./prompts/INDEX.md) · [plans/README.md](./plans/README.md)
+
+Решения типовых проблем при настройке и работе с Claude Code. Если что-то не находишь — открой issue на GitHub.
 
 ## Установка и авторизация
 
@@ -131,4 +133,4 @@ git config user.email "email@example.com"
 3. `git commit -m "remove accidentally committed .env"`
 4. **Если уже запушил в публичный репо** - **ротейт все ключи**, которые были в `.env`. Они скомпрометированы.
 
-Для деплоя / платежей - см. `prompts/launch/`.
+Для деплоя / платежей — см. [`prompts/launch/`](./prompts/INDEX.md#launch-запуск-в-продакшн).

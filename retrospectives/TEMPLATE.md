@@ -1,5 +1,7 @@
 # Ретро: [краткое название]
 
+> Навигация: [README ретро](./README.md) · [Шаблон плана](../plans/TEMPLATE.md) · [CLAUDE.md](../CLAUDE.md)
+
 **Дата:** YYYY-MM-DD HH:MM
 **Длительность:** ~N минут
 **План:** ссылка на `plans/...md` (если была привязка к плану)
@@ -29,4 +31,4 @@
 
 ## Follow-up (если нужно)
 
-*Задачи, которые всплыли и идут в `.business/execution/backlog.md` или в новый план.*
+*Задачи, которые всплыли — идут в `.business/execution/backlog.md` или в новый план по шаблону [`plans/TEMPLATE.md`](../plans/TEMPLATE.md).*
