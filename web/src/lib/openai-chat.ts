@@ -59,34 +59,51 @@ export interface ChatMessage {
   content: string
 }
 
-export async function chat(
-  userId: number,
-  messages: ChatMessage[],
-  userQuery: string,
-): Promise<string> {
-  // Build context from vault + messages
-  const [msgContext, vaultContext] = await Promise.all([
-    searchMessages(userId, userQuery),
-    searchVault(userQuery),
-  ])
+export const CHAT_MODELS = [
+  { id: 'gpt-4o-mini',    label: 'GPT-4o mini',   hint: 'Быстрый · дешёвый'        },
+  { id: 'gpt-4o',         label: 'GPT-4o',         hint: 'Мощный · сбалансированный' },
+  { id: 'gpt-4.1-nano',   label: 'GPT-4.1 nano',  hint: 'Самый быстрый'             },
+  { id: 'gpt-4.1-mini',   label: 'GPT-4.1 mini',  hint: 'Быстрый · актуальный'      },
+  { id: 'gpt-4.1',        label: 'GPT-4.1',        hint: 'Актуальный · точный'       },
+  { id: 'gpt-4-turbo',    label: 'GPT-4 Turbo',   hint: '128k контекст'             },
+  { id: 'o1-mini',        label: 'o1 mini',        hint: 'Рассуждение · быстрый'     },
+  { id: 'o3-mini',        label: 'o3 mini',        hint: 'Рассуждение · мощный'      },
+] as const
 
-  const systemPrompt = `Ты — AI-ассистент системы «Второй мозг».
+export type ChatModelId = typeof CHAT_MODELS[number]['id']
+
+const DEFAULT_MODEL: ChatModelId = 'gpt-4o-mini'
+
+function buildSystemPrompt(msgContext: string, vaultContext: string) {
+  return `Ты — AI-ассистент системы «Второй мозг».
 Отвечаешь на вопросы на основе переписок и данных о контактах пользователя.
-Будь конкретным и полезным. Ссылайся на реальные данные из контекста.
+Будь конкретным и полезным. Всегда ссылайся на источник (дата, чат, собеседник).
 Пиши на русском языке.
 
 ${msgContext ? `РЕЛЕВАНТНЫЕ СООБЩЕНИЯ:\n${msgContext}\n` : ''}
 ${vaultContext ? `ПРОФИЛИ КОНТАКТОВ:\n${vaultContext}\n` : ''}
 ${!msgContext && !vaultContext ? 'Данных по этому запросу в базе не найдено. Скажи об этом пользователю.' : ''}`
+}
+
+export async function chat(
+  userId: number,
+  messages: ChatMessage[],
+  userQuery: string,
+  model: ChatModelId = DEFAULT_MODEL,
+): Promise<string> {
+  const [msgContext, vaultContext] = await Promise.all([
+    searchMessages(userId, userQuery),
+    searchVault(userQuery),
+  ])
 
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model,
     messages: [
-      { role: 'system', content: systemPrompt },
-      ...messages.slice(-10), // last 10 messages for context
+      { role: 'system', content: buildSystemPrompt(msgContext, vaultContext) },
+      ...messages.slice(-10),
       { role: 'user', content: userQuery },
     ],
-    max_tokens: 1000,
+    max_tokens: 1500,
     temperature: 0.7,
   })
 
@@ -97,29 +114,21 @@ export async function streamChat(
   userId: number,
   messages: ChatMessage[],
   userQuery: string,
+  model: ChatModelId = DEFAULT_MODEL,
 ): Promise<ReadableStream<Uint8Array>> {
   const [msgContext, vaultContext] = await Promise.all([
     searchMessages(userId, userQuery),
     searchVault(userQuery),
   ])
 
-  const systemPrompt = `Ты — AI-ассистент системы «Второй мозг».
-Отвечаешь на вопросы на основе переписок и данных о контактах пользователя.
-Будь конкретным и полезным. Ссылайся на реальные данные из контекста.
-Пиши на русском языке.
-
-${msgContext ? `РЕЛЕВАНТНЫЕ СООБЩЕНИЯ:\n${msgContext}\n` : ''}
-${vaultContext ? `ПРОФИЛИ КОНТАКТОВ:\n${vaultContext}\n` : ''}
-${!msgContext && !vaultContext ? 'Данных по этому запросу не найдено.' : ''}`
-
   const stream = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model,
     messages: [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: buildSystemPrompt(msgContext, vaultContext) },
       ...messages.slice(-10),
       { role: 'user', content: userQuery },
     ],
-    max_tokens: 1000,
+    max_tokens: 1500,
     temperature: 0.7,
     stream: true,
   })

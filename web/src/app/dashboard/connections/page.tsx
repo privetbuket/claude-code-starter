@@ -21,7 +21,7 @@ interface TgAccountConfig { phone: string; session_string: string }
 
 const PROVIDERS = ['Claude (Anthropic)', 'OpenAI']
 const CLAUDE_MODELS = ['claude-sonnet-4-6', 'claude-opus-4-7', 'claude-haiku-4-5-20251001']
-const OPENAI_MODELS = ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo']
+const OPENAI_MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-4-turbo', 'o1-mini', 'o3-mini']
 
 const fadeUp = {
   hidden: { opacity: 0, y: 14 },

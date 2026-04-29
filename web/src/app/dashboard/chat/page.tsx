@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Send, Bot, User, Sparkles, AlertCircle, RotateCcw } from 'lucide-react'
+import { Send, Bot, User, Sparkles, RotateCcw, ChevronDown } from 'lucide-react'
+import { CHAT_MODELS } from '@/lib/openai-chat'
+import type { ChatModelId } from '@/lib/openai-chat'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -21,8 +23,21 @@ export default function ChatPage() {
   const [messages, setMessages]   = useState<Message[]>([])
   const [input, setInput]         = useState('')
   const [loading, setLoading]     = useState(false)
+  const [model, setModel]         = useState<ChatModelId>('gpt-4o-mini')
+  const [modelOpen, setModelOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef  = useRef<HTMLTextAreaElement>(null)
+  const modelRef  = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (modelRef.current && !modelRef.current.contains(e.target as Node)) {
+        setModelOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -47,6 +62,7 @@ export default function ChatPage() {
         body: JSON.stringify({
           messages: history.slice(-10).map(m => ({ role: m.role, content: m.content })),
           query: text,
+          model,
         }),
       })
 
@@ -101,11 +117,77 @@ export default function ChatPage() {
     }
   }
 
+  const currentModel = CHAT_MODELS.find(m => m.id === model)!
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', maxWidth: 800, margin: '0 auto', width: '100%' }}>
 
+      {/* Model selector bar */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+        padding: '10px 24px 0', gap: 8,
+      }}>
+        <div ref={modelRef} style={{ position: 'relative' }}>
+          <button
+            onClick={() => setModelOpen(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '5px 10px', borderRadius: 8, fontSize: 12,
+              border: '1px solid var(--border)', background: 'var(--surface)',
+              color: 'var(--text-muted)', cursor: 'pointer',
+              transition: 'border-color 0.15s',
+            }}
+          >
+            <Bot size={13} strokeWidth={1.75} />
+            {currentModel.label}
+            <span style={{ fontSize: 10, color: 'var(--text-muted)', opacity: 0.6 }}>
+              {currentModel.hint}
+            </span>
+            <ChevronDown size={12} strokeWidth={2} style={{ opacity: 0.5, transform: modelOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+          </button>
+
+          <AnimatePresence>
+            {modelOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={{ duration: 0.15 }}
+                style={{
+                  position: 'absolute', top: 'calc(100% + 6px)', right: 0,
+                  background: 'var(--surface)', border: '1px solid var(--border)',
+                  borderRadius: 12, padding: 6, zIndex: 100, minWidth: 240,
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+                }}
+              >
+                {CHAT_MODELS.map(m => (
+                  <button
+                    key={m.id}
+                    onClick={() => { setModel(m.id); setModelOpen(false) }}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      width: '100%', padding: '8px 10px', borderRadius: 8,
+                      border: 'none', cursor: 'pointer', gap: 8, textAlign: 'left',
+                      background: m.id === model ? 'rgba(138,227,238,0.08)' : 'transparent',
+                      color: m.id === model ? 'var(--accent-soft)' : 'var(--text)',
+                    }}
+                  >
+                    <span style={{ fontSize: 13, fontWeight: m.id === model ? 600 : 400 }}>
+                      {m.label}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', opacity: 0.7 }}>
+                      {m.hint}
+                    </span>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px 24px 0' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px 0' }}>
 
         {messages.length === 0 && (
           <motion.div
@@ -259,7 +341,7 @@ export default function ChatPage() {
           </button>
         </div>
         <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, textAlign: 'center', opacity: 0.6 }}>
-          Поиск по переписке через OpenAI GPT-4o-mini
+          Поиск по переписке · {currentModel.label}
         </p>
       </div>
 
